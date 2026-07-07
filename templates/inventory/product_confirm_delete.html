@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Eliminar producto | Inventory System{% endblock %}
+{% block content %}
+<form class="panel p-4" method="post">{% csrf_token %}<h1 class="h3 fw-bold">Eliminar producto</h1><p>¿Quieres eliminar <strong>{{ object }}</strong>?</p><button class="btn btn-danger">Eliminar</button> <a class="btn btn-outline-secondary" href="{% url 'inventory:product_list' %}">Cancelar</a></form>
+{% endblock %}

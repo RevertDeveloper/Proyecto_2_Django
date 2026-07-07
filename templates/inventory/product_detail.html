@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ product.name }} | Inventory System{% endblock %}
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center mb-4">
+  <div><h1 class="page-title fw-bold mb-1">{{ product.name }}</h1><p class="text-muted-2 mb-0">{{ product.sku }}</p></div>
+  <div><a class="btn btn-outline-primary" href="{% url 'inventory:product_update' product.pk %}">Editar</a> <a class="btn btn-primary" href="{% url 'inventory:movement_create' %}">Registrar movimiento</a></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-5"><div class="panel p-4">
+    <dl class="row mb-0">
+      <dt class="col-5">Categoría</dt><dd class="col-7">{{ product.category.name }}</dd>
+      <dt class="col-5">Proveedor</dt><dd class="col-7">{{ product.supplier.name }}</dd>
+      <dt class="col-5">Precio</dt><dd class="col-7">{{ product.unit_price }} €</dd>
+      <dt class="col-5">Stock</dt><dd class="col-7">{{ product.current_stock }} / mínimo {{ product.minimum_stock }}</dd>
+      <dt class="col-5">Estado</dt><dd class="col-7">{% if product.is_active %}<span class="badge badge-ok">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</dd>
+      <dt class="col-5">Alerta</dt><dd class="col-7">{% if product.is_low_stock %}<span class="badge badge-low">Stock bajo</span>{% else %}<span class="badge badge-ok">Stock correcto</span>{% endif %}</dd>
+    </dl>
+  </div></div>
+  <div class="col-lg-7"><div class="panel p-4"><h2 class="h5 fw-bold">Descripción</h2><p class="mb-0 text-muted-2">{{ product.description|default:'Sin descripción.' }}</p></div></div>
+</div>
+<div class="panel table-responsive mt-4">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Movimiento</th><th>Cantidad</th><th>Fecha</th><th>Notas</th></tr></thead>
+    <tbody>{% for movement in product.movements.all|slice:':10' %}<tr><td><span class="badge {% if movement.movement_type == 'IN' %}badge-in{% else %}badge-out{% endif %}">{{ movement.get_movement_type_display }}</span></td><td>{{ movement.quantity }}</td><td>{{ movement.created_at|date:'d/m/Y H:i' }}</td><td>{{ movement.notes|default:'-' }}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted-2">Sin movimientos.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

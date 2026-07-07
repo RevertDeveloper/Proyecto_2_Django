@@ -1,0 +1,5 @@
+{% extends 'base.html' %}
+{% block title %}Eliminar categoría | Inventory System{% endblock %}
+{% block content %}
+<form class="panel p-4" method="post">{% csrf_token %}<h1 class="h3 fw-bold">Eliminar categoría</h1><p>¿Quieres eliminar <strong>{{ object }}</strong>?</p><button class="btn btn-danger">Eliminar</button> <a class="btn btn-outline-secondary" href="{% url 'inventory:category_list' %}">Cancelar</a></form>
+{% endblock %}

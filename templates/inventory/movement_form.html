@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Registrar movimiento | Inventory System{% endblock %}
+{% block content %}
+<h1 class="page-title fw-bold mb-4">Registrar movimiento</h1>
+<form class="panel p-4" method="post" novalidate>
+  {% csrf_token %}
+  {% include 'inventory/partials/form_fields.html' %}
+  <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Guardar</button><a class="btn btn-outline-secondary" href="{% url 'inventory:movement_list' %}">Cancelar</a></div>
+</form>
+{% endblock %}
