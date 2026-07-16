@@ -1,59 +1,100 @@
 # Inventory System
 
-Aplicación web de inventario construida con Django. Permite gestionar productos, categorías, proveedores y movimientos de entrada o salida de stock desde una interfaz limpia y sencilla.
+Aplicación web de inventario desarrollada con Django para gestionar productos, categorías, proveedores y movimientos de stock. Está diseñada como un ejercicio académico: prioriza un modelo de datos claro, reglas de negocio consistentes y una interfaz administrativa sencilla.
 
-## Funcionalidades principales
+## Credenciales demo públicas
 
-- Dashboard con métricas generales, últimos movimientos y alertas de stock mínimo.
-- CRUD completo de productos, categorías y proveedores.
+- Usuario: `demo`
+- Contraseña: `demo12345`
+
+Son credenciales intencionadamente públicas, exclusivas de esta demostración académica y no deben reutilizarse con datos reales.
+
+## Funcionalidades
+
+- Dashboard con métricas, últimos movimientos y alertas de stock mínimo.
+- CRUD de productos, categorías y proveedores.
 - Registro de entradas y salidas de stock.
-- Validación para impedir salidas que dejen el stock en negativo.
-- Filtros de productos por categoría, proveedor, búsqueda y estado de stock.
+- Búsqueda de productos y filtros por categoría, proveedor y estado de stock.
 - Filtros de movimientos por producto, tipo y fecha.
-- Badges visuales para stock bajo, stock correcto, entradas, salidas y estado activo.
-- Django Admin configurado para todos los modelos.
-- Comando de carga de datos realistas para pruebas.
-- Tests básicos de modelos, movimientos y páginas principales.
+- Protección de integridad: no se permiten existencias, precios ni cantidades negativas.
+- Los movimientos son históricos e inmutables. Al eliminarlos se revierte su efecto sobre el stock, siempre que la operación sea válida.
+- Área de lectura pública para revisión y acceso autenticado para crear, editar o eliminar registros.
+- Administración de Django configurada y datos realistas de prueba.
 
-## Tecnologías usadas
+## Tecnologías
 
-- Python 3.11 o superior.
+- Python 3.13.
 - Django 5.
 - SQLite.
-- Django Templates.
-- HTML, CSS y Bootstrap 5.
+- Django Templates, HTML, CSS y Bootstrap 5.
 
-## Modelos principales
+## Modelo de datos
 
-- `Category`: categorías únicas para clasificar productos.
-- `Supplier`: proveedores únicos con datos de contacto.
-- `Product`: producto con SKU único, precio, stock actual, stock mínimo y estado.
-- `StockMovement`: registro histórico de entradas y salidas. Al crear un movimiento se actualiza el stock del producto.
+- `Category`: clasifica productos; el nombre es único.
+- `Supplier`: almacena datos de proveedores; el nombre es único.
+- `Product`: pertenece a una categoría y a un proveedor mediante claves foráneas protegidas (`PROTECT`). Tiene SKU único, precio, stock actual y stock mínimo.
+- `StockMovement`: pertenece a un producto y representa una entrada (`IN`) o salida (`OUT`). Crear o eliminar un movimiento actualiza el stock de forma transaccional.
 
-## Instalación
+Las relaciones usan `related_name` (`products` y `movements`) y `PROTECT` para impedir eliminar categorías, proveedores o productos que tengan información relacionada. Hay restricciones de base de datos para los valores numéricos y para los tipos de movimiento válidos.
+
+## Superusuario de demostración
+
+Después de ejecutar las migraciones, crea el usuario de revisión antes de arrancar la aplicación. Este proyecto es una demostración académica sin datos reales y el usuario se eliminará al terminar la revisión.
 
 ```bash
+export DJANGO_SUPERUSER_PASSWORD='demo12345'
+python manage.py createsuperuser --username demo --email demo@example.com --noinput
+unset DJANGO_SUPERUSER_PASSWORD
+```
+
+Con este usuario se puede iniciar sesión en `/login/` para crear, editar o eliminar registros, y en `/admin/` para acceder al panel de administración. No reutilices estas credenciales en un proyecto real ni con datos personales.
+
+## Instalación local
+
+```bash
+git clone <URL_DEL_REPOSITORIO>
+cd Proyecto_2
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python manage.py makemigrations
+cp .env.example .env
 python manage.py migrate
 python manage.py seed_inventory
-python manage.py createsuperuser
+export DJANGO_SUPERUSER_PASSWORD='demo12345'
+python manage.py createsuperuser --username demo --email demo@example.com --noinput
+unset DJANGO_SUPERUSER_PASSWORD
 python manage.py runserver
 ```
 
-Abrir en el navegador:
+Edita `.env` si necesitas otra clave o configuración. Para desarrollo local, los valores de `.env.example` son suficientes.
 
-```text
-http://127.0.0.1:8000/
+Abrir `http://127.0.0.1:8000/`. Si ese puerto está ocupado, usar por ejemplo `python manage.py runserver 8001` y abrir `http://127.0.0.1:8001/`.
+
+## Acceso temporal desde otro equipo con Tailscale
+
+Si Django se ejecuta en un equipo al que accedes por SSH, `127.0.0.1` apunta a ese equipo y no al navegador de tu ordenador. Para exponer la aplicación solo dentro de la red Tailscale, usa la IP de Tailscale del servidor:
+
+```bash
+source .venv/bin/activate
+ALLOWED_HOSTS='127.0.0.1,localhost,IP_TAILSCALE_SERVIDOR' \
+python manage.py runserver IP_TAILSCALE_SERVIDOR:8001
 ```
 
-Panel de administración:
+Por ejemplo, si la IP del servidor es `100.122.52.65`, abre desde otro dispositivo conectado a la misma red Tailscale:
 
 ```text
-http://127.0.0.1:8000/admin/
+http://100.122.52.65:8001/
 ```
+
+Este modo es solo para desarrollo y demostraciones privadas. Para la entrega pública se debe usar el despliegue WSGI de PythonAnywhere descrito más abajo.
+
+## Acceso y revisión
+
+La consulta de dashboard, productos, categorías, proveedores y movimientos es pública para que el profesor pueda revisar la aplicación sin credenciales.
+
+Las acciones que modifican datos requieren iniciar sesión en `/login/`. Para la revisión académica usa el superusuario `demo` con contraseña `demo12345`, creado siguiendo la sección anterior. También permite acceder a `/admin/`.
+
+Estas credenciales son deliberadamente públicas y exclusivas de esta demostración temporal. El usuario debe eliminarse o cambiarse antes de reutilizar el proyecto fuera de este ejercicio.
 
 ## Datos de prueba
 
@@ -61,61 +102,91 @@ http://127.0.0.1:8000/admin/
 python manage.py seed_inventory
 ```
 
-No se crea un superusuario automáticamente. Para probar el admin, usa:
+El comando crea 5 categorías, 5 proveedores, 16 productos y 40 movimientos con marcas temporales separadas. Algunos productos quedan bajo su stock mínimo para comprobar las alertas.
+
+Importante: el comando restablece los datos de inventario existentes (productos, categorías, proveedores y movimientos), pero no elimina usuarios de Django. Úsalo solo para iniciar o reiniciar una demostración.
+
+## Tests y comprobaciones
 
 ```bash
-python manage.py createsuperuser
-```
-
-## Tests
-
-```bash
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py migrate
 python manage.py test
+python manage.py collectstatic --noinput
 ```
 
-Los tests cubren creación de productos, detección de stock bajo, entradas, salidas, bloqueo por stock insuficiente y respuesta HTTP 200 de las páginas principales.
+Los tests cubren creación de productos, stock bajo, entradas y salidas, bloqueo por stock insuficiente, inmutabilidad de movimientos, restricciones de base de datos, control de acceso a escrituras y respuesta HTTP de las páginas principales.
 
-## Estructura del proyecto
+## Despliegue en PythonAnywhere
+
+Estas instrucciones usan la configuración WSGI manual recomendada por PythonAnywhere. Consulta su [guía oficial de despliegue Django](https://help.pythonanywhere.com/pages/DeployExistingDjangoProject/) si tu cuenta muestra opciones distintas.
+
+1. Sube el repositorio a GitHub y, desde una consola Bash de PythonAnywhere, clónalo:
+
+```bash
+git clone <URL_DEL_REPOSITORIO> ~/inventory_system
+cd ~/inventory_system
+python3.13 -m venv ~/.virtualenvs/inventory_system
+source ~/.virtualenvs/inventory_system/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_inventory
+export DJANGO_SUPERUSER_PASSWORD='demo12345'
+python manage.py createsuperuser --username demo --email demo@example.com --noinput
+unset DJANGO_SUPERUSER_PASSWORD
+python manage.py collectstatic --noinput
+```
+
+2. En la pestaña **Web**, crea una aplicación con **Manual configuration**, selecciona la misma versión de Python y asigna el entorno virtual `~/.virtualenvs/inventory_system`.
+
+3. Define `Source code` y `Working directory` como `/home/TU_USUARIO/inventory_system`. Después, sustituye el contenido del archivo WSGI que enlaza PythonAnywhere por este ejemplo, ajustando `TU_USUARIO` y la clave:
+
+```python
+import os
+import sys
+
+path = '/home/TU_USUARIO/inventory_system'
+if path not in sys.path:
+    sys.path.insert(0, path)
+
+os.environ['DJANGO_SETTINGS_MODULE'] = 'inventory_system.settings'
+os.environ['SECRET_KEY'] = 'PEGA_AQUI_UNA_CLAVE_LARGA_Y_ALEATORIA'
+os.environ['DEBUG'] = 'False'
+os.environ['ALLOWED_HOSTS'] = 'revertdev.pythonanywhere.com'
+os.environ['CSRF_TRUSTED_ORIGINS'] = 'https://revertdev.pythonanywhere.com'
+
+from django.core.wsgi import get_wsgi_application
+
+application = get_wsgi_application()
+```
+
+Puedes generar una clave con:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+4. En **Static files** añade la asignación URL `/static/` hacia `/home/TU_USUARIO/inventory_system/staticfiles`, y pulsa **Reload**. En cada actualización posterior: `git pull`, `pip install -r requirements.txt` si cambian dependencias, `python manage.py migrate`, `python manage.py collectstatic --noinput` y **Reload**. La URL de producción prevista es `https://revertdev.pythonanywhere.com`.
+
+La configuración de producción usa `DEBUG=False`, `ALLOWED_HOSTS`, cookies seguras, HTTPS y una clave secreta tomada de variables de entorno. Nunca subas la clave ni las credenciales al repositorio.
+
+## Estructura
 
 ```text
 .
+├── inventory_system/       # Configuración global, URLs y WSGI
+├── inventory/              # Modelos, formularios, vistas, admin, tests y seed
+├── templates/              # Plantillas reutilizando base.html
 ├── manage.py
 ├── requirements.txt
 ├── README.md
-├── .gitignore
-├── inventory_system/
-│   ├── settings.py
-│   ├── urls.py
-│   ├── asgi.py
-│   └── wsgi.py
-├── inventory/
-│   ├── admin.py
-│   ├── apps.py
-│   ├── forms.py
-│   ├── models.py
-│   ├── tests.py
-│   ├── urls.py
-│   ├── views.py
-│   ├── management/
-│   │   └── commands/
-│   │       └── seed_inventory.py
-│   └── migrations/
-└── templates/
-    ├── base.html
-    └── inventory/
-        ├── dashboard.html
-        ├── product_list.html
-        ├── product_detail.html
-        ├── product_form.html
-        ├── product_confirm_delete.html
-        ├── category_list.html
-        ├── category_form.html
-        ├── category_confirm_delete.html
-        ├── supplier_list.html
-        ├── supplier_form.html
-        ├── supplier_confirm_delete.html
-        ├── movement_list.html
-        ├── movement_form.html
-        └── movement_confirm_delete.html
+└── .gitignore
 ```
 
+## Posibles mejoras
+
+- Importación y exportación CSV con validación previa.
+- Paginación para listados voluminosos.
+- Gráficos de evolución de movimientos.
+- Roles específicos para consulta y gestión si el sistema se amplía a varios operadores.

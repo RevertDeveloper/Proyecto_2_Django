@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center mb-4">
   <div><h1 class="page-title fw-bold mb-1">Movimientos</h1><p class="text-muted-2 mb-0">Entradas y salidas registradas.</p></div>
-  <a class="btn btn-primary" href="{% url 'inventory:movement_create' %}">Registrar movimiento</a>
+  {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'inventory:movement_create' %}">Registrar movimiento</a>{% endif %}
 </div>
 <form class="panel p-3 mb-4" method="get">
   <div class="row g-3">
@@ -22,7 +22,7 @@
         <td class="fw-semibold">{{ movement.product.name }}</td>
         <td><span class="badge {% if movement.movement_type == 'IN' %}badge-in{% else %}badge-out{% endif %}">{{ movement.get_movement_type_display }}</span></td>
         <td>{{ movement.quantity }}</td><td>{{ movement.created_at|date:'d/m/Y H:i' }}</td><td>{{ movement.notes|default:'-' }}</td>
-        <td class="text-end"><a class="btn btn-sm btn-outline-danger" href="{% url 'inventory:movement_delete' movement.pk %}">Eliminar</a></td>
+        <td class="text-end">{% if user.is_authenticated %}<a class="btn btn-sm btn-outline-danger" href="{% url 'inventory:movement_delete' movement.pk %}">Eliminar</a>{% endif %}</td>
       </tr>
     {% empty %}
       <tr><td colspan="6" class="text-muted-2">No hay movimientos.</td></tr>

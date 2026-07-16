@@ -9,6 +9,8 @@ env/
 db.sqlite3
 *.sqlite3
 .env
+.env.*
+!.env.example
 
 .DS_Store
 staticfiles/
@@ -20,3 +22,4 @@ media/
 .coverage
 htmlcov/
 .pytest_cache/
+*.log

@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center mb-4">
   <div><h1 class="page-title fw-bold mb-1">Productos</h1><p class="text-muted-2 mb-0">Catálogo y estado de stock.</p></div>
-  <a class="btn btn-primary" href="{% url 'inventory:product_create' %}">Crear producto</a>
+  {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'inventory:product_create' %}">Crear producto</a>{% endif %}
 </div>
 <form class="panel p-3 mb-4" method="get">
   <div class="row g-3">
@@ -23,7 +23,7 @@
         <td class="fw-semibold">{{ product.name }} {% if product.is_low_stock %}<span class="badge badge-low ms-1">Stock bajo</span>{% else %}<span class="badge badge-ok ms-1">Stock correcto</span>{% endif %}</td>
         <td>{{ product.sku }}</td><td>{{ product.category.name }}</td><td>{{ product.supplier.name }}</td><td>{{ product.current_stock }}</td><td>{{ product.minimum_stock }}</td><td>{{ product.unit_price }} €</td>
         <td>{% if product.is_active %}<span class="badge badge-ok">Activo</span>{% else %}<span class="badge text-bg-secondary">Inactivo</span>{% endif %}</td>
-        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'inventory:product_detail' product.pk %}">Ver</a> <a class="btn btn-sm btn-outline-primary" href="{% url 'inventory:product_update' product.pk %}">Editar</a> <a class="btn btn-sm btn-outline-danger" href="{% url 'inventory:product_delete' product.pk %}">Eliminar</a></td>
+        <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{% url 'inventory:product_detail' product.pk %}">Ver</a>{% if user.is_authenticated %} <a class="btn btn-sm btn-outline-primary" href="{% url 'inventory:product_update' product.pk %}">Editar</a> <a class="btn btn-sm btn-outline-danger" href="{% url 'inventory:product_delete' product.pk %}">Eliminar</a>{% endif %}</td>
       </tr>
     {% empty %}
       <tr><td colspan="9" class="text-muted-2">No hay productos.</td></tr>

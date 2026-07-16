@@ -1,7 +1,8 @@
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
+from django.db import transaction
 from django.utils import timezone
 
 from inventory.models import Category, Product, StockMovement, Supplier
@@ -10,18 +11,14 @@ from inventory.models import Category, Product, StockMovement, Supplier
 class Command(BaseCommand):
     help = 'Crea datos de prueba realistas para el sistema de inventario.'
 
+    @transaction.atomic
     def handle(self, *args, **options):
         StockMovement.objects.all().delete()
         Product.objects.all().delete()
         Category.objects.all().delete()
         Supplier.objects.all().delete()
 
-        base_time = timezone.localtime(timezone.now()).replace(
-            hour=9,
-            minute=2,
-            second=0,
-            microsecond=0,
-        )
+        base_time = timezone.make_aware(datetime(2026, 1, 5, 9, 2))
 
         categories = {
             name: Category.objects.create(name=name, description=description)
@@ -70,7 +67,6 @@ class Command(BaseCommand):
             ('Regleta 6 tomas', 'TEC-006', 'Regleta con interruptor.', 'Electrónica', 'Suministros Norte', '11.90', 5),
         ]
 
-        products = []
         for index, row in enumerate(product_rows):
             name, sku, description, category, supplier, price, minimum_stock = row
             product = Product.objects.create(
@@ -84,9 +80,8 @@ class Command(BaseCommand):
                 minimum_stock=minimum_stock,
                 is_active=True,
             )
-            created_at = base_time + timedelta(minutes=4 * index)
+            created_at = base_time + timedelta(days=index // 6, hours=index % 6, minutes=4 * index)
             Product.objects.filter(pk=product.pk).update(created_at=created_at, updated_at=created_at)
-            products.append(product)
 
         product_by_sku = {product.sku: product for product in Product.objects.all()}
         movement_plan = [
@@ -109,7 +104,17 @@ class Command(BaseCommand):
                 quantity=quantity,
                 notes='Carga inicial' if index < len(product_rows) else 'Ajuste por operación diaria',
             )
-            created_at = base_time + timedelta(minutes=15 + (index * 2))
+            created_at = base_time + timedelta(
+                days=index // 8,
+                hours=(index * 3) % 9,
+                minutes=15 + ((index * 17) % 45),
+            )
             StockMovement.objects.filter(pk=movement.pk).update(created_at=created_at)
 
-        self.stdout.write(self.style.SUCCESS('Datos de inventario creados correctamente.'))
+        self.stdout.write(
+            self.style.SUCCESS(
+                'Datos de inventario creados correctamente: '
+                f'{len(categories)} categorías, {len(suppliers)} proveedores, '
+                f'{len(product_rows)} productos y {len(movement_plan)} movimientos.'
+            )
+        )

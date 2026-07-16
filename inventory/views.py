@@ -2,7 +2,9 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, F, ProtectedError, Q
 from django.shortcuts import redirect
+from django.utils.dateparse import parse_date
 from django.urls import reverse_lazy
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import (
     CreateView,
     DeleteView,
@@ -14,6 +16,10 @@ from django.views.generic import (
 
 from .forms import CategoryForm, ProductForm, StockMovementForm, SupplierForm
 from .models import Category, Product, StockMovement, Supplier
+
+
+def get_positive_integer_filter(value):
+    return value if value and value.isdecimal() and int(value) > 0 else None
 
 
 class SuccessMessageMixin:
@@ -66,8 +72,8 @@ class ProductListView(ListView):
     def get_queryset(self):
         queryset = Product.objects.select_related('category', 'supplier')
         search = self.request.GET.get('q', '').strip()
-        category = self.request.GET.get('category')
-        supplier = self.request.GET.get('supplier')
+        category = get_positive_integer_filter(self.request.GET.get('category'))
+        supplier = get_positive_integer_filter(self.request.GET.get('supplier'))
         stock = self.request.GET.get('stock')
 
         if search:
@@ -112,7 +118,7 @@ class ProductDetailView(DetailView):
         return Product.objects.select_related('category', 'supplier').prefetch_related('movements')
 
 
-class ProductCreateView(SuccessMessageMixin, CreateView):
+class ProductCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Product
     form_class = ProductForm
     template_name = 'inventory/product_form.html'
@@ -120,7 +126,7 @@ class ProductCreateView(SuccessMessageMixin, CreateView):
     success_message = 'Producto creado correctamente.'
 
 
-class ProductUpdateView(SuccessMessageMixin, UpdateView):
+class ProductUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Product
     form_class = ProductForm
     template_name = 'inventory/product_form.html'
@@ -128,7 +134,7 @@ class ProductUpdateView(SuccessMessageMixin, UpdateView):
     success_message = 'Producto actualizado correctamente.'
 
 
-class ProductDeleteView(ProtectedDeleteMixin, DeleteView):
+class ProductDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Product
     template_name = 'inventory/product_confirm_delete.html'
     success_url = reverse_lazy('inventory:product_list')
@@ -145,7 +151,7 @@ class CategoryListView(ListView):
         return Category.objects.annotate(product_count=Count('products'))
 
 
-class CategoryCreateView(SuccessMessageMixin, CreateView):
+class CategoryCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Category
     form_class = CategoryForm
     template_name = 'inventory/category_form.html'
@@ -153,7 +159,7 @@ class CategoryCreateView(SuccessMessageMixin, CreateView):
     success_message = 'Categoría creada correctamente.'
 
 
-class CategoryUpdateView(SuccessMessageMixin, UpdateView):
+class CategoryUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Category
     form_class = CategoryForm
     template_name = 'inventory/category_form.html'
@@ -161,7 +167,7 @@ class CategoryUpdateView(SuccessMessageMixin, UpdateView):
     success_message = 'Categoría actualizada correctamente.'
 
 
-class CategoryDeleteView(ProtectedDeleteMixin, DeleteView):
+class CategoryDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Category
     template_name = 'inventory/category_confirm_delete.html'
     success_url = reverse_lazy('inventory:category_list')
@@ -178,7 +184,7 @@ class SupplierListView(ListView):
         return Supplier.objects.annotate(product_count=Count('products'))
 
 
-class SupplierCreateView(SuccessMessageMixin, CreateView):
+class SupplierCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Supplier
     form_class = SupplierForm
     template_name = 'inventory/supplier_form.html'
@@ -186,7 +192,7 @@ class SupplierCreateView(SuccessMessageMixin, CreateView):
     success_message = 'Proveedor creado correctamente.'
 
 
-class SupplierUpdateView(SuccessMessageMixin, UpdateView):
+class SupplierUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Supplier
     form_class = SupplierForm
     template_name = 'inventory/supplier_form.html'
@@ -194,7 +200,7 @@ class SupplierUpdateView(SuccessMessageMixin, UpdateView):
     success_message = 'Proveedor actualizado correctamente.'
 
 
-class SupplierDeleteView(ProtectedDeleteMixin, DeleteView):
+class SupplierDeleteView(LoginRequiredMixin, ProtectedDeleteMixin, DeleteView):
     model = Supplier
     template_name = 'inventory/supplier_confirm_delete.html'
     success_url = reverse_lazy('inventory:supplier_list')
@@ -209,16 +215,16 @@ class StockMovementListView(ListView):
 
     def get_queryset(self):
         queryset = StockMovement.objects.select_related('product')
-        product = self.request.GET.get('product')
+        product = get_positive_integer_filter(self.request.GET.get('product'))
         movement_type = self.request.GET.get('movement_type')
-        date = self.request.GET.get('date')
+        movement_date = parse_date(self.request.GET.get('date', ''))
 
         if product:
             queryset = queryset.filter(product_id=product)
-        if movement_type:
+        if movement_type in StockMovement.MovementType.values:
             queryset = queryset.filter(movement_type=movement_type)
-        if date:
-            queryset = queryset.filter(created_at__date=date)
+        if movement_date:
+            queryset = queryset.filter(created_at__date=movement_date)
         return queryset
 
     def get_context_data(self, **kwargs):
@@ -237,7 +243,7 @@ class StockMovementListView(ListView):
         return context
 
 
-class StockMovementCreateView(SuccessMessageMixin, CreateView):
+class StockMovementCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = StockMovement
     form_class = StockMovementForm
     template_name = 'inventory/movement_form.html'
@@ -245,7 +251,7 @@ class StockMovementCreateView(SuccessMessageMixin, CreateView):
     success_message = 'Movimiento registrado correctamente.'
 
 
-class StockMovementDeleteView(DeleteView):
+class StockMovementDeleteView(LoginRequiredMixin, DeleteView):
     model = StockMovement
     template_name = 'inventory/movement_confirm_delete.html'
     success_url = reverse_lazy('inventory:movement_list')

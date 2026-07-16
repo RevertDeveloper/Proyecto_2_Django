@@ -3,7 +3,7 @@
 {% block content %}
 <div class="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-md-center mb-4">
   <div><h1 class="page-title fw-bold mb-1">{{ product.name }}</h1><p class="text-muted-2 mb-0">{{ product.sku }}</p></div>
-  <div><a class="btn btn-outline-primary" href="{% url 'inventory:product_update' product.pk %}">Editar</a> <a class="btn btn-primary" href="{% url 'inventory:movement_create' %}">Registrar movimiento</a></div>
+  {% if user.is_authenticated %}<div><a class="btn btn-outline-primary" href="{% url 'inventory:product_update' product.pk %}">Editar</a> <a class="btn btn-primary" href="{% url 'inventory:movement_create' %}">Registrar movimiento</a></div>{% endif %}
 </div>
 <div class="row g-4">
   <div class="col-lg-5"><div class="panel p-4">

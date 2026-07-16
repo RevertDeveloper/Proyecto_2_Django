@@ -6,7 +6,7 @@
     <h1 class="page-title fw-bold mb-1">Dashboard</h1>
     <p class="text-muted-2 mb-0">Resumen operativo del inventario.</p>
   </div>
-  <a class="btn btn-primary" href="{% url 'inventory:movement_create' %}">Registrar movimiento</a>
+  {% if user.is_authenticated %}<a class="btn btn-primary" href="{% url 'inventory:movement_create' %}">Registrar movimiento</a>{% endif %}
 </div>
 
 <div class="row g-3 mb-4">

@@ -49,3 +49,13 @@ class StockMovementAdmin(admin.ModelAdmin):
     search_fields = ('product__name', 'product__sku', 'notes')
     ordering = ('-created_at',)
     readonly_fields = ('created_at',)
+
+    def has_change_permission(self, request, obj=None):
+        if obj is not None:
+            return False
+        return super().has_change_permission(request, obj)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop('delete_selected', None)
+        return actions

@@ -1,7 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models, transaction
-from django.db.models import F
+from django.db.models import F, Q
 
 
 class TimestampedModel(models.Model):
@@ -71,6 +71,20 @@ class Product(TimestampedModel):
         ordering = ['name']
         verbose_name = 'producto'
         verbose_name_plural = 'productos'
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(unit_price__gte=0),
+                name='product_unit_price_non_negative',
+            ),
+            models.CheckConstraint(
+                condition=Q(current_stock__gte=0),
+                name='product_current_stock_non_negative',
+            ),
+            models.CheckConstraint(
+                condition=Q(minimum_stock__gte=0),
+                name='product_minimum_stock_non_negative',
+            ),
+        ]
 
     def __str__(self):
         return f'{self.name} ({self.sku})'
@@ -104,6 +118,20 @@ class StockMovement(models.Model):
         ordering = ['-created_at']
         verbose_name = 'movimiento de stock'
         verbose_name_plural = 'movimientos de stock'
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(quantity__gt=0),
+                name='movement_quantity_positive',
+            ),
+            models.CheckConstraint(
+                condition=Q(movement_type__in=['IN', 'OUT']),
+                name='movement_type_valid',
+            ),
+        ]
+        indexes = [
+            models.Index(fields=['product', 'movement_type'], name='movement_product_type_idx'),
+            models.Index(fields=['-created_at'], name='movement_created_desc_idx'),
+        ]
 
     def __str__(self):
         return f'{self.get_movement_type_display()} de {self.quantity} - {self.product}'
@@ -112,19 +140,14 @@ class StockMovement(models.Model):
         super().clean()
         if self.quantity is not None and self.quantity <= 0:
             raise ValidationError({'quantity': 'La cantidad debe ser mayor que cero.'})
-        if (
-            self.product_id
-            and self.movement_type == self.MovementType.OUT
-            and self.quantity
-            and self.product.current_stock < self.quantity
-        ):
-            raise ValidationError(
-                {'quantity': 'No hay stock suficiente para registrar esta salida.'}
-            )
 
     def save(self, *args, **kwargs):
         if self.pk:
-            return super().save(*args, **kwargs)
+            raise ValidationError(
+                'Los movimientos son registros históricos y no se pueden editar.'
+            )
+
+        self.full_clean()
 
         with transaction.atomic():
             product = Product.objects.select_for_update().get(pk=self.product_id)

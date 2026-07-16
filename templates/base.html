@@ -61,6 +61,14 @@
           <a class="nav-link" href="{% url 'inventory:supplier_list' %}">Proveedores</a>
           <a class="nav-link" href="{% url 'inventory:movement_list' %}">Movimientos</a>
           <a class="nav-link" href="/admin/">Admin</a>
+          {% if user.is_authenticated %}
+            <form method="post" action="{% url 'logout' %}" class="d-flex align-items-center ms-lg-2">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-secondary" type="submit">Salir</button>
+            </form>
+          {% else %}
+            <a class="nav-link" href="{% url 'login' %}">Acceder</a>
+          {% endif %}
         </div>
       </div>
     </div>
